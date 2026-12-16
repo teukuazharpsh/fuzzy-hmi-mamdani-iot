@@ -133,7 +133,7 @@ export function renderTrenPage(container) {
     const hum = points.map((p) => p.kelembapan);
 
     const stepped = window.uPlot.paths?.stepped ? window.uPlot.paths.stepped({ align: 1 }) : undefined;
-    const width = Math.max(320, chartWrap.clientWidth || 760);
+    const width = Math.max(240, chartWrap.clientWidth || 320);
 
     plot = new window.uPlot(
       {
@@ -266,11 +266,22 @@ export function renderTrenPage(container) {
     });
   });
 
+  const resizeObs =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (plot && chartWrap.clientWidth > 0) {
+            plot.setSize({ width: chartWrap.clientWidth, height: 290 });
+          }
+        })
+      : null;
+  if (resizeObs) resizeObs.observe(chartWrap);
+
   loadTrend();
 
   return {
     update() {},
     destroy() {
+      if (resizeObs) resizeObs.disconnect();
       if (plot) {
         plot.destroy();
         plot = null;

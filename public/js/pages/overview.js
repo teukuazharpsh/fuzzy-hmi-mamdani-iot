@@ -179,7 +179,7 @@ export function renderOverviewPage(container, getCurrentUser = () => null) {
 
   function initPlot() {
     if (plot || typeof window.uPlot !== 'function') return;
-    const width = Math.max(300, chartWrap.clientWidth || 500);
+    const width = Math.max(240, chartWrap.clientWidth || 320);
     plot = new window.uPlot(
       {
         width,
@@ -199,6 +199,16 @@ export function renderOverviewPage(container, getCurrentUser = () => null) {
     );
   }
 
+  const resizeObs =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (plot && chartWrap.clientWidth > 0) {
+            plot.setSize({ width: chartWrap.clientWidth, height: 190 });
+          }
+        })
+      : null;
+  if (resizeObs) resizeObs.observe(chartWrap);
+
   function renderDiagram(telemetry) {
     const stale = !telemetry || telemetry.stale || telemetry.quality === 'stale';
     const textFill = stale ? '#8a8a8a' : '#111111';
@@ -209,31 +219,30 @@ export function renderOverviewPage(container, getCurrentUser = () => null) {
     const qualTxt = telemetry ? (stale ? 'stale' : telemetry.quality) : 'offline';
 
     diagramEl.innerHTML = `
-      <svg class="process-svg" viewBox="0 0 840 145" role="img" aria-label="Diagram proses Mamdani">
-        <line x1="250" y1="70" x2="294" y2="70" stroke="#111" stroke-width="2.5" />
-        <polyline points="286,63 295,70 286,77" fill="none" stroke="#111" stroke-width="2.5" />
-        <line x1="546" y1="70" x2="590" y2="70" stroke="#111" stroke-width="2.5" />
-        <polyline points="582,63 591,70 582,77" fill="none" stroke="#111" stroke-width="2.5" />
+      <div class="process-flow" role="region" aria-label="Diagram proses Mamdani">
+        <div class="process-box process-box-sensor">
+          <div style="font-size:0.85rem;font-weight:600;">Sensor DHT22</div>
+          <div style="font-size:1.6rem;font-weight:800;color:${stale ? '#8a8a8a' : '#4338CA'};">${suhuTxt}</div>
+          <div style="font-size:1rem;font-weight:700;color:${stale ? '#8a8a8a' : '#15803D'};">${humTxt}</div>
+        </div>
 
-        <rect x="14" y="16" width="234" height="112" fill="#111" />
-        <rect x="9" y="11" width="234" height="112" fill="#DCEAFE" stroke="#111" stroke-width="2" />
-        <text x="24" y="34" font-size="13" font-weight="600" fill="#111">Sensor DHT22</text>
-        <text x="24" y="72" font-size="26" font-weight="800" fill="${stale ? '#8a8a8a' : '#4338CA'}">${suhuTxt}</text>
-        <text x="24" y="104" font-size="16" font-weight="700" fill="${stale ? '#8a8a8a' : '#15803D'}">${humTxt}</text>
+        <div class="process-arrow" aria-hidden="true"></div>
 
-        <rect x="304" y="16" width="240" height="112" fill="#111" />
-        <rect x="299" y="11" width="240" height="112" fill="#EAE8FE" stroke="#111" stroke-width="2" />
-        <text x="314" y="34" font-size="13" font-weight="600" fill="#111">Inferensi Mamdani</text>
-        <text x="314" y="62" font-size="14" font-weight="600" fill="${textFill}">9 aturan, centroid</text>
-        <text x="314" y="84" font-size="13" fill="#222">dijalankan di ESP32</text>
-        <text x="314" y="106" font-size="12" fill="#555">kualitas data: ${qualTxt}</text>
+        <div class="process-box process-box-fuzzy">
+          <div style="font-size:0.85rem;font-weight:600;">Inferensi Mamdani</div>
+          <div style="font-size:0.95rem;font-weight:700;color:${textFill};">9 aturan, centroid</div>
+          <div style="font-size:0.85rem;color:#222;">dijalankan di ESP32</div>
+          <div style="font-size:0.78rem;color:#555;">kualitas data: ${qualTxt}</div>
+        </div>
 
-        <rect x="600" y="16" width="228" height="112" fill="#111" />
-        <rect x="595" y="11" width="228" height="112" fill="#FCE7CE" stroke="#111" stroke-width="2" />
-        <text x="610" y="34" font-size="13" font-weight="600" fill="#111">Kipas PWM</text>
-        <text x="610" y="74" font-size="26" font-weight="800" fill="${stale ? '#8a8a8a' : '#4338CA'}">${pwmTxt}</text>
-        <text x="610" y="104" font-size="13" font-weight="600" fill="${textFill}">setpoint ${spTxt}</text>
-      </svg>
+        <div class="process-arrow" aria-hidden="true"></div>
+
+        <div class="process-box process-box-pwm">
+          <div style="font-size:0.85rem;font-weight:600;">Kipas PWM</div>
+          <div style="font-size:1.6rem;font-weight:800;color:${stale ? '#8a8a8a' : '#4338CA'};">${pwmTxt}</div>
+          <div style="font-size:0.85rem;font-weight:600;color:${textFill};">setpoint ${spTxt}</div>
+        </div>
+      </div>
     `;
   }
 
@@ -360,6 +369,7 @@ export function renderOverviewPage(container, getCurrentUser = () => null) {
   return {
     update,
     destroy() {
+      if (resizeObs) resizeObs.disconnect();
       if (plot) {
         plot.destroy();
         plot = null;

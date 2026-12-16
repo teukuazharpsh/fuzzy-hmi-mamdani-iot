@@ -190,7 +190,7 @@ export function renderEvaluasiPage(container, getCurrentUser = () => null) {
     const spTarget = refRun.setpoint_akhir;
     const band = Math.abs(refRun.setpoint_akhir - refRun.setpoint_awal) * 0.02 || 0.02;
 
-    const width = Math.max(320, chartEl.clientWidth || 760);
+    const width = Math.max(240, chartEl.clientWidth || 320);
     plot = new window.uPlot(
       {
         width,
@@ -347,6 +347,16 @@ export function renderEvaluasiPage(container, getCurrentUser = () => null) {
     loadComparison();
   }
 
+  const resizeObs =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => {
+          if (plot && chartEl.clientWidth > 0) {
+            plot.setSize({ width: chartEl.clientWidth, height: 250 });
+          }
+        })
+      : null;
+  if (resizeObs) resizeObs.observe(chartEl);
+
   newRunBtn.addEventListener('click', openNewRunModal);
   refreshBtn.addEventListener('click', loadRuns);
   loadRuns();
@@ -356,6 +366,7 @@ export function renderEvaluasiPage(container, getCurrentUser = () => null) {
       syncPermissions();
     },
     destroy() {
+      if (resizeObs) resizeObs.disconnect();
       if (plot) {
         plot.destroy();
         plot = null;
