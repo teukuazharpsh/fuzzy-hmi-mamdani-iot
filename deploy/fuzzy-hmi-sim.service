@@ -1,0 +1,21 @@
+[Unit]
+Description=Simulator ESP32 Fuzzy Mamdani IoT (Opsional tanpa perangkat keras)
+After=network-online.target mosquitto.service fuzzy-hmi.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fuzzyhmi
+Group=fuzzyhmi
+WorkingDirectory=/mnt/sdcard/fuzzy-hmi
+EnvironmentFile=/mnt/sdcard/fuzzy-hmi/.env
+ExecStart=/usr/bin/node scripts/simulator.js
+Restart=always
+RestartSec=5
+MemoryMax=100M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fuzzy-hmi-sim
+
+[Install]
+WantedBy=multi-user.target
