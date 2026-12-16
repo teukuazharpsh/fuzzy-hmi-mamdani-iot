@@ -218,6 +218,12 @@ export function renderOverviewPage(container, getCurrentUser = () => null) {
     const spTxt = telemetry ? `${telemetry.setpoint_suhu.toFixed(1)} °C` : '-- °C';
     const qualTxt = telemetry ? (stale ? 'stale' : telemetry.quality) : 'offline';
 
+    const isAlert = !stale && (telemetry.quality === 'bad' || telemetry.mode === 'failsafe');
+    const brainCls = stale ? 'brain-stale' : isAlert ? 'brain-alert' : 'brain-active';
+    const brainFill = stale ? '#D1D5DB' : isAlert ? '#FDE68A' : '#C7C4FC';
+    const nodeFill = stale ? '#9CA3AF' : isAlert ? '#DC2626' : '#5B5BF0';
+    const brainLabel = stale ? 'Offline (stale)' : isAlert ? 'Processing (alert)' : 'Processing...';
+
     diagramEl.innerHTML = `
       <div class="process-flow" role="region" aria-label="Diagram proses Mamdani">
         <div class="process-box process-box-sensor">
@@ -228,11 +234,33 @@ export function renderOverviewPage(container, getCurrentUser = () => null) {
 
         <div class="process-arrow" aria-hidden="true"></div>
 
-        <div class="process-box process-box-fuzzy">
-          <div style="font-size:0.85rem;font-weight:600;">Inferensi Mamdani</div>
-          <div style="font-size:0.95rem;font-weight:700;color:${textFill};">9 aturan, centroid</div>
-          <div style="font-size:0.85rem;color:#222;">dijalankan di ESP32</div>
-          <div style="font-size:0.78rem;color:#555;">kualitas data: ${qualTxt}</div>
+        <div class="process-box process-box-fuzzy" title="Inferensi Mamdani (9 aturan, centroid · kualitas: ${qualTxt})">
+          <svg class="brain-svg ${brainCls}" viewBox="0 0 80 80" role="img" aria-label="Otak inferensi Mamdani">
+            <g class="brain-body">
+              <!-- Bayangan keras neo-brutalist -->
+              <path transform="translate(3,3)" fill="#111111"
+                d="M39 14 C28 14, 21 20, 20 29 C13 31, 10 39, 13 47 C11 55, 17 64, 27 65 C31 68, 37 67, 39 63
+                   C41 67, 47 68, 51 65 C61 64, 67 55, 65 47 C68 39, 65 31, 58 29 C57 20, 50 14, 39 14 Z" />
+              <!-- Siluet otak utama -->
+              <path fill="${brainFill}" stroke="#111111" stroke-width="2.5" stroke-linejoin="round"
+                d="M39 14 C28 14, 21 20, 20 29 C13 31, 10 39, 13 47 C11 55, 17 64, 27 65 C31 68, 37 67, 39 63
+                   C41 67, 47 68, 51 65 C61 64, 67 55, 65 47 C68 39, 65 31, 58 29 C57 20, 50 14, 39 14 Z" />
+              <!-- Belahan tengah & lipatan otak -->
+              <line x1="39" y1="15" x2="39" y2="63" stroke="#111111" stroke-width="2.2" />
+              <path d="M23 30 Q30 33 27 40" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" />
+              <path d="M55 30 Q48 33 51 40" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" />
+              <path d="M20 48 Q28 45 32 52" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" />
+              <path d="M58 48 Q50 45 46 52" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" />
+              <!-- Jalur & simpul saraf -->
+              <line x1="27" y1="27" x2="51" y2="27" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2" />
+              <line x1="25" y1="52" x2="53" y2="52" stroke="#111111" stroke-width="1.5" stroke-dasharray="2,2" />
+              <circle class="brain-node-1" cx="27" cy="27" r="3.6" fill="${nodeFill}" stroke="#111111" stroke-width="1.5" />
+              <circle class="brain-node-2" cx="51" cy="27" r="3.6" fill="${nodeFill}" stroke="#111111" stroke-width="1.5" />
+              <circle class="brain-node-3" cx="25" cy="52" r="3.6" fill="${nodeFill}" stroke="#111111" stroke-width="1.5" />
+              <circle class="brain-node-4" cx="53" cy="52" r="3.6" fill="${nodeFill}" stroke="#111111" stroke-width="1.5" />
+            </g>
+          </svg>
+          <div class="brain-status-label" style="color:${stale ? '#6B7280' : '#111111'};">${brainLabel}</div>
         </div>
 
         <div class="process-arrow" aria-hidden="true"></div>
