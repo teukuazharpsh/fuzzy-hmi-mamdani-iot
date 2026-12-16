@@ -1,0 +1,12 @@
+[Unit]
+Description=Cadangan Harian Database SQLite Fuzzy HMI (VACUUM INTO)
+
+[Service]
+Type=oneshot
+User=fuzzyhmi
+Group=fuzzyhmi
+WorkingDirectory=/opt/fuzzy-hmi
+EnvironmentFile=/opt/fuzzy-hmi/.env
+ExecStart=/usr/bin/node scripts/backup.js
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,9 @@
+[Unit]
+Description=Jadwal Harian Cadangan Database Fuzzy HMI
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,18 @@
+# ACL Mosquitto untuk topik ISA-95 Fuzzy Mamdani IoT
+# Sesuaikan awalan topik jika TOPIC_ROOT diubah dari polindo/lab1/zona1/fuzzy01
+
+# Hanya backend yang boleh memublikasikan ke cmd/* dan membaca telemetri/status/alarm
+user backend
+topic read polindo/lab1/zona1/fuzzy01/telemetry
+topic read polindo/lab1/zona1/fuzzy01/status
+topic read polindo/lab1/zona1/fuzzy01/alarm
+topic read polindo/lab1/zona1/fuzzy01/cmd/ack
+topic write polindo/lab1/zona1/fuzzy01/cmd/#
+
+# Hanya ESP32 yang boleh memublikasikan ke telemetry, status, dan alarm
+user esp32
+topic write polindo/lab1/zona1/fuzzy01/telemetry
+topic write polindo/lab1/zona1/fuzzy01/status
+topic write polindo/lab1/zona1/fuzzy01/alarm
+topic write polindo/lab1/zona1/fuzzy01/cmd/ack
+topic read polindo/lab1/zona1/fuzzy01/cmd/#

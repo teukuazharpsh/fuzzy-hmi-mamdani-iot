@@ -1,0 +1,21 @@
+[Unit]
+Description=Fuzzy HMI Mamdani IoT Backend & Web Server
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fuzzyhmi
+Group=fuzzyhmi
+WorkingDirectory=/opt/fuzzy-hmi
+EnvironmentFile=/opt/fuzzy-hmi/.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+MemoryMax=200M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fuzzy-hmi
+
+[Install]
+WantedBy=multi-user.target

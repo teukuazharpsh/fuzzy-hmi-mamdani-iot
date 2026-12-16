@@ -1,0 +1,29 @@
+{
+  "name": "fuzzy-hmi-mamdani-iot",
+  "version": "0.1.0",
+  "description": "Sistem supervisi HMI dan backend Node.js untuk kontrol Fuzzy Mamdani IoT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/**/*.test.js",
+    "migrate": "node src/db/migrate.js",
+    "seed": "node src/db/seed.js",
+    "backup": "node scripts/backup.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.7",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mqtt": "^5.18.0",
+    "pino": "^9.6.0",
+    "socket.io": "^4.8.4",
+    "uplot": "^1.6.32",
+    "zod": "^3.24.2"
+  }
+}

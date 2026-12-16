@@ -1,0 +1,280 @@
+/**
+ * Halaman Tren sesuai mockup:
+ * - Bilah alat: pilihan rentang (1 mnt, 1 jam, 1 hari, Kustom), swatch seri, tombol hitam Ekspor CSV
+ * - Grafik uPlot dual-axis berlatar krem dengan penanda peristiwa berlabel kotak di atas
+ * - 4 kartu statistik terpusat di bawah
+ */
+export function renderTrenPage(container) {
+  let activeRange = '1h';
+  let customFrom = '';
+  let customTo = '';
+  let plot = null;
+  let currentEvents = [];
+  const visibleSeries = {
+    suhu: true,
+    setpoint: true,
+    pwm: true,
+    kelembapan: true,
+  };
+
+  container.innerHTML = `
+    <section class="card">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button class="btn btn-sm range-btn" data-range="1m" type="button">1 mnt</button>
+          <button class="btn btn-sm range-btn active-btn" data-range="1h" type="button">1 jam</button>
+          <button class="btn btn-sm range-btn" data-range="1d" type="button">1 hari</button>
+          <button class="btn btn-sm range-btn" data-range="custom" type="button">Kustom</button>
+        </div>
+
+        <div class="toolbar-group">
+          <label class="legend-toggle"><input type="checkbox" data-series="suhu" checked hidden /><span class="swatch" style="background:#5B5BF0;"></span><span>Suhu</span></label>
+          <label class="legend-toggle"><input type="checkbox" data-series="kelembapan" checked hidden /><span class="swatch" style="background:#22A55E;"></span><span>Kelembapan</span></label>
+          <label class="legend-toggle"><input type="checkbox" data-series="pwm" checked hidden /><span class="swatch" style="background:#F97316;"></span><span>PWM</span></label>
+          <label class="legend-toggle"><input type="checkbox" data-series="setpoint" checked hidden /><span class="swatch" style="background:#ffffff;"></span><span>Setpoint</span></label>
+        </div>
+      </div>
+
+      <div id="tr-custom-wrap" class="toolbar-group hidden" style="margin-top:10px;">
+        <input id="tr-from" class="input-std" type="datetime-local" />
+        <span>s.d.</span>
+        <input id="tr-to" class="input-std" type="datetime-local" />
+        <button id="tr-apply-custom" class="btn btn-sm" type="button">Terapkan</button>
+      </div>
+
+      <div class="toolbar" style="margin-top:10px;">
+        <a id="tr-export-csv" class="btn btn-sm btn-black" href="#" download="telemetry.csv">Ekspor CSV</a>
+        <span id="tr-res-badge" class="badge badge-neutral">Resolusi: -</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 id="tr-chart-title" class="card-title">Suhu, kelembapan, dan PWM</h2>
+      </div>
+      <div id="tr-chart" class="uplot-wrap uplot-cream"></div>
+      <p class="meta-time" style="margin-top:8px;">Sumbu kiri untuk suhu, sumbu kanan untuk PWM dan kelembapan</p>
+    </section>
+
+    <div class="grid-4">
+      <section class="card" style="text-align:center;">
+        <div id="tr-stat-minmax" class="metric-big" style="color:var(--purple);">-- / --</div>
+        <div class="meta-time" style="margin-top:4px;">Suhu min / maks (°C)</div>
+      </section>
+      <section class="card" style="text-align:center;">
+        <div id="tr-stat-suhuavg" class="metric-big">--</div>
+        <div class="meta-time" style="margin-top:4px;">Suhu rata-rata (°C)</div>
+      </section>
+      <section class="card" style="text-align:center;">
+        <div id="tr-stat-pwmavg" class="metric-big" style="color:var(--orange);">--</div>
+        <div class="meta-time" style="margin-top:4px;">PWM rata-rata (%)</div>
+      </section>
+      <section class="card" style="text-align:center;">
+        <div id="tr-stat-count" class="metric-big" style="color:var(--green);">0</div>
+        <div id="tr-stat-bad" class="meta-time" style="margin-top:4px;">Sampel, data bad: 0</div>
+      </section>
+    </div>
+  `;
+
+  const customWrap = document.getElementById('tr-custom-wrap');
+  const fromInput = document.getElementById('tr-from');
+  const toInput = document.getElementById('tr-to');
+  const applyCustomBtn = document.getElementById('tr-apply-custom');
+  const chartTitle = document.getElementById('tr-chart-title');
+  const chartWrap = document.getElementById('tr-chart');
+  const resBadge = document.getElementById('tr-res-badge');
+  const exportLink = document.getElementById('tr-export-csv');
+  const statMinMax = document.getElementById('tr-stat-minmax');
+  const statSuhuAvg = document.getElementById('tr-stat-suhuavg');
+  const statPwmAvg = document.getElementById('tr-stat-pwmavg');
+  const statCount = document.getElementById('tr-stat-count');
+  const statBad = document.getElementById('tr-stat-bad');
+
+  function getRangeIso() {
+    const now = new Date();
+    if (activeRange === 'custom' && customFrom && customTo) {
+      return {
+        from: new Date(customFrom).toISOString(),
+        to: new Date(customTo).toISOString(),
+      };
+    }
+    const msMap = { '1m': 60_000, '1h': 3600_000, '1d': 86400_000 };
+    const span = msMap[activeRange] ?? 3600_000;
+    return {
+      from: new Date(now.getTime() - span).toISOString(),
+      to: now.toISOString(),
+    };
+  }
+
+  function eventBoxLabel(ev) {
+    if (ev.jenis === 'setpoint_change') return `Setpoint ${ev.detail?.to ?? ev.detail?.setpoint ?? ''}`;
+    if (ev.jenis === 'mode_change') return `Mode ${ev.detail?.to ?? ev.detail?.mode ?? ''}`;
+    if (ev.jenis === 'alarm_raised') return `Alarm ${ev.detail?.kode ?? ''}`;
+    if (ev.jenis === 'controller_change') return `Ctrl ${ev.detail?.controller ?? ev.detail?.to ?? ''}`;
+    return ev.jenis;
+  }
+
+  function drawChart(points, events) {
+    if (plot) {
+      plot.destroy();
+      plot = null;
+    }
+    chartWrap.innerHTML = '';
+    if (typeof window.uPlot !== 'function' || points.length === 0) {
+      chartWrap.innerHTML = '<p class="meta-time">Belum ada data telemetri pada rentang waktu ini.</p>';
+      return;
+    }
+
+    currentEvents = events || [];
+    const ts = points.map((p) => Math.floor(Date.parse(p.ts) / 1000));
+    const suhu = points.map((p) => p.suhu);
+    const sp = points.map((p) => p.setpoint_suhu);
+    const pwm = points.map((p) => p.pwm_kipas);
+    const hum = points.map((p) => p.kelembapan);
+
+    const stepped = window.uPlot.paths?.stepped ? window.uPlot.paths.stepped({ align: 1 }) : undefined;
+    const width = Math.max(320, chartWrap.clientWidth || 760);
+
+    plot = new window.uPlot(
+      {
+        width,
+        height: 290,
+        padding: [28, 12, 8, 12],
+        legend: { show: false },
+        scales: { x: { time: true }, y: { auto: true }, pct: { range: [0, 100] } },
+        axes: [
+          {},
+          { label: '°C', stroke: '#5B5BF0' },
+          { side: 1, label: '%', stroke: '#F97316', scale: 'pct', grid: { show: false } },
+        ],
+        series: [
+          {},
+          { label: 'Suhu (°C)', stroke: '#5B5BF0', width: 2.5, scale: 'y', show: visibleSeries.suhu },
+          {
+            label: 'Setpoint (°C)',
+            stroke: '#111111',
+            width: 1.8,
+            dash: [6, 4],
+            scale: 'y',
+            paths: stepped,
+            show: visibleSeries.setpoint,
+          },
+          { label: 'PWM (%)', stroke: '#F97316', width: 2.5, scale: 'pct', show: visibleSeries.pwm },
+          { label: 'Kelembapan (%)', stroke: '#22A55E', width: 2.5, scale: 'pct', show: visibleSeries.kelembapan },
+        ],
+        hooks: {
+          draw: [
+            (u) => {
+              const ctx = u.ctx;
+              const { top, height } = u.bbox;
+              ctx.save();
+              ctx.font = 'bold 11px sans-serif';
+              for (const ev of currentEvents) {
+                const evSec = Math.floor(Date.parse(ev.ts) / 1000);
+                const xPos = u.valToPos(evSec, 'x', true);
+                if (xPos >= u.bbox.left && xPos <= u.bbox.left + u.bbox.width) {
+                  const isAlarm = ev.jenis.startsWith('alarm');
+                  ctx.strokeStyle = isAlarm ? '#c2410c' : '#111111';
+                  ctx.lineWidth = 2;
+                  ctx.beginPath();
+                  ctx.moveTo(xPos, top);
+                  ctx.lineTo(xPos, top + height);
+                  ctx.stroke();
+
+                  const label = eventBoxLabel(ev);
+                  const w = ctx.measureText(label).width + 12;
+                  const bx = Math.max(u.bbox.left, Math.min(u.bbox.left + u.bbox.width - w, xPos - w / 2));
+                  const by = top - 22;
+                  ctx.fillStyle = isAlarm ? '#f59e0b' : '#ffffff';
+                  ctx.fillRect(bx, by, w, 18);
+                  ctx.strokeStyle = '#111111';
+                  ctx.lineWidth = 1.5;
+                  ctx.strokeRect(bx, by, w, 18);
+                  ctx.fillStyle = '#111111';
+                  ctx.fillText(label, bx + 6, by + 13);
+                }
+              }
+              ctx.restore();
+            },
+          ],
+        },
+      },
+      [ts, suhu, sp, pwm, hum],
+      chartWrap
+    );
+  }
+
+  async function loadTrend() {
+    const { from, to } = getRangeIso();
+    const tFrom = new Date(from).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const tTo = new Date(to).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+    chartTitle.textContent = `Suhu, kelembapan, dan PWM, ${tFrom} sampai ${tTo}`;
+
+    const qs = new URLSearchParams({ from, to, resolution: 'auto' }).toString();
+    exportLink.href = `/api/export/telemetry.csv?${qs}`;
+
+    try {
+      const [telRes, statRes, evRes] = await Promise.all([
+        fetch(`/api/telemetry?${qs}`),
+        fetch(`/api/telemetry/stats?${qs}`),
+        fetch(`/api/events?${qs}`),
+      ]);
+
+      if (telRes.ok && statRes.ok && evRes.ok) {
+        const tel = await telRes.json();
+        const stats = await statRes.json();
+        const ev = await evRes.json();
+
+        resBadge.textContent = `Resolusi: ${tel.resolution === '1m' ? '1 menit (otomatis)' : 'mentah'}`;
+        statMinMax.textContent =
+          stats.suhuMin !== null ? `${stats.suhuMin.toFixed(1)} / ${stats.suhuMax.toFixed(1)}` : '-- / --';
+        statSuhuAvg.textContent = stats.suhuAvg !== null ? stats.suhuAvg.toFixed(1) : '--';
+        statPwmAvg.textContent = stats.pwmAvg !== null ? stats.pwmAvg.toFixed(1) : '--';
+        statCount.textContent = stats.sampleCount.toLocaleString('id-ID');
+        statBad.textContent = `Sampel, data bad: ${stats.badCount}`;
+
+        drawChart(tel.points, ev.events);
+      }
+    } catch (err) {
+      console.error('Gagal memuat data tren:', err);
+    }
+  }
+
+  container.querySelectorAll('.range-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      container.querySelectorAll('.range-btn').forEach((b) => b.classList.remove('active-btn'));
+      btn.classList.add('active-btn');
+      activeRange = btn.dataset.range;
+      customWrap.classList.toggle('hidden', activeRange !== 'custom');
+      if (activeRange !== 'custom') loadTrend();
+    });
+  });
+
+  applyCustomBtn.addEventListener('click', () => {
+    customFrom = fromInput.value;
+    customTo = toInput.value;
+    if (customFrom && customTo) loadTrend();
+  });
+
+  container.querySelectorAll('input[data-series]').forEach((cb) => {
+    const label = cb.closest('label');
+    cb.addEventListener('change', () => {
+      const idxMap = { suhu: 1, setpoint: 2, pwm: 3, kelembapan: 4 };
+      visibleSeries[cb.dataset.series] = cb.checked;
+      if (label) label.style.opacity = cb.checked ? '1' : '0.45';
+      if (plot) plot.setSeries(idxMap[cb.dataset.series], { show: cb.checked });
+    });
+  });
+
+  loadTrend();
+
+  return {
+    update() {},
+    destroy() {
+      if (plot) {
+        plot.destroy();
+        plot = null;
+      }
+    },
+  };
+}
