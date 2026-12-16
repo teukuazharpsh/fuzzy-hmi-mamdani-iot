@@ -2,9 +2,10 @@
 
 Semua perubahan penting pada proyek **Fuzzy HMI Mamdani IoT** dicatat di berkas ini.
 
-## [0.11.0] - Tahap 11: Firmware ESP32 (Arduino IDE)
+## [0.11.0] - Tahap 11: Firmware ESP32 & ESP8266 (Arduino IDE)
 ### Ditambahkan
 - `firmware/esp32_fuzzy_mamdani/esp32_fuzzy_mamdani.ino`, `config.h.example`, dan `README.md` untuk Arduino IDE (board ESP32): pembacaan DHT22, inferensi Fuzzy Mamdani lokal (plus `onoff` & `pid`), kontrol PWM kipas (kompatibel ESP32 Core 2.x & 3.x), MQTT TLS + LWT, sinkronisasi NTP UTC, dan penanganan perintah `cmd/*`.
+- `firmware/esp8266_fuzzy_mamdani/esp8266_fuzzy_mamdani.ino`, `config.h.example`, dan `README.md` untuk board ESP8266 (NodeMCU / Wemos D1 Mini) dengan `BearSSL::WiFiClientSecure`, `analogWriteRange`/`analogWriteFreq`, serta inferensi Fuzzy Mamdani, ON/OFF, dan PID yang identik.
 
 ## [0.10.0] - Tahap 10: Retensi, Cadangan, Systemd, Mosquitto & Dokumentasi STB
 ### Ditambahkan

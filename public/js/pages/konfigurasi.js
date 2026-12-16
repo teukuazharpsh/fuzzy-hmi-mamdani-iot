@@ -105,8 +105,12 @@ export function renderKonfigurasiPage(container, getCurrentUser = () => null) {
     <section class="card">
       <div class="card-header">
         <h2 class="card-title">Diagnostik &amp; audit log</h2>
-        <button id="cfg-refresh-diag" class="btn btn-sm" type="button">Segarkan</button>
+        <div class="toolbar-group">
+          <button id="cfg-git-pull-btn" class="btn btn-sm btn-black" type="button">Perbarui dari GitHub</button>
+          <button id="cfg-refresh-diag" class="btn btn-sm" type="button">Segarkan</button>
+        </div>
       </div>
+      <div id="cfg-git-pull-out" class="meta-time hidden" style="margin-bottom:10px;padding:8px;border:1.5px solid var(--border);background:var(--surface-muted);white-space:pre-wrap;"></div>
       <div id="cfg-diag-cards" class="grid-4" style="margin-bottom:14px;"></div>
 
       <div style="overflow-x:auto;margin-bottom:14px;">
@@ -530,6 +534,31 @@ export function renderKonfigurasiPage(container, getCurrentUser = () => null) {
       )
       .join('');
   }
+
+  document.getElementById('cfg-git-pull-btn').addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: 'Konfirmasi pembaruan GitHub',
+      message: 'Jalankan "git pull origin main" di server untuk memperbarui kode dari GitHub?',
+      confirmLabel: 'Perbarui sekarang',
+    });
+    if (!ok) return;
+
+    const outEl = document.getElementById('cfg-git-pull-out');
+    outEl.classList.remove('hidden');
+    outEl.textContent = 'Menjalankan git pull origin main...';
+    try {
+      const res = await fetch('/api/system/git-pull', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        outEl.textContent = `Berhasil:\n${data.output}\n(Jika ada perubahan backend, restart layanan STB atau muat ulang peramban.)`;
+      } else {
+        outEl.textContent = `Gagal:\n${data.output || data.error}`;
+      }
+      loadAudit();
+    } catch (err) {
+      outEl.textContent = `Kesalahan jaringan: ${err.message}`;
+    }
+  });
 
   document.getElementById('cfg-refresh-diag').addEventListener('click', () => {
     loadDiagnostics();

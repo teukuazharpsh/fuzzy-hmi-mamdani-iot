@@ -1,6 +1,10 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+
+const execFileAsync = promisify(execFile);
 
 const createUserSchema = z.object({
   username: z.string().min(3).max(40).regex(/^[a-zA-Z0-9_.-]+$/),
@@ -134,6 +138,32 @@ export function createAdminRouter({ db, deviceRepo, authMiddleware, auditRepo })
 
   router.get('/devices', (_req, res) => {
     res.json({ devices: deviceRepo.list() });
+  });
+
+  router.post('/system/git-pull', ...engineerOnly, async (req, res) => {
+    try {
+      const { stdout, stderr } = await execFileAsync('git', ['pull', 'origin', 'main'], {
+        cwd: process.cwd(),
+        timeout: 30_000,
+      });
+      const output = [stdout, stderr].filter(Boolean).join('\n').trim() || 'Already up to date.';
+      auditRepo.record({
+        user: req.user.username,
+        aksi: 'git_pull',
+        detail: { ok: true, output: output.slice(0, 300) },
+        alamat_ip: req.ip || '-',
+      });
+      res.json({ ok: true, output });
+    } catch (err) {
+      const output = [err.stdout, err.stderr, err.message].filter(Boolean).join('\n').trim();
+      auditRepo.record({
+        user: req.user.username,
+        aksi: 'git_pull_failed',
+        detail: { ok: false, error: output.slice(0, 300) },
+        alamat_ip: req.ip || '-',
+      });
+      res.status(500).json({ ok: false, error: 'Gagal menjalankan git pull', output });
+    }
   });
 
   return router;

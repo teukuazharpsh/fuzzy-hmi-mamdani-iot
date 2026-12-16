@@ -72,6 +72,11 @@ describe('Konfigurasi Fuzzy Berversi, Ambang Alarm & Manajemen Pengguna', () => 
       const opCookie = opLogin.headers.get('set-cookie').split(';')[0];
       const opUsers = await fetch(`${ctx.baseUrl}/api/users`, { headers: { Cookie: opCookie } });
       assert.equal(opUsers.status, 403);
+      const opGitPull = await fetch(`${ctx.baseUrl}/api/system/git-pull`, {
+        method: 'POST',
+        headers: { Cookie: opCookie },
+      });
+      assert.equal(opGitPull.status, 403);
 
       // Login engineer
       const engLogin = await fetch(`${ctx.baseUrl}/api/auth/login`, {

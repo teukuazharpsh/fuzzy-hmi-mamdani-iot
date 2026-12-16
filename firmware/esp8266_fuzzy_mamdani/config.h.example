@@ -1,0 +1,30 @@
+#pragma once
+
+// Salin berkas ini menjadi "config.h" di folder yang sama (firmware/esp8266_fuzzy_mamdani/config.h)
+#define WIFI_SSID "NAMA_WIFI_ANDA"
+#define WIFI_PASSWORD "PASSWORD_WIFI_ANDA"
+
+// Aktifkan TLS (1 = Mosquitto port 8883 di STB, 0 = broker dev non-TLS misal broker.hivemq.com)
+#define USE_MQTT_TLS 1
+#define MQTT_HOST "192.168.1.100"
+#define MQTT_PORT 8883
+#define MQTT_USER "esp32"
+#define MQTT_PASS "PASSWORD_MQTT_ESP"
+
+#define DEVICE_ID "fuzzy01"
+#define TOPIC_ROOT "polindo/lab1/zona1/fuzzy01"
+#define FIRMWARE_VERSION "1.0.0-esp8266"
+
+// Pin perangkat keras ESP8266 (NodeMCU / Wemos D1 Mini)
+// GPIO 4 = D2 (DHT22), GPIO 14 = D5 (PWM Kipas aman saat boot)
+#define DHT_PIN 4
+#define DHT_TYPE DHT22
+#define FAN_PWM_PIN 14
+#define FAN_PWM_FREQ 25000
+
+// Sertifikat CA Mosquitto (isi jika USE_MQTT_TLS == 1)
+static const char MQTT_CA_CERT[] PROGMEM = R"EOF(
+-----BEGIN CERTIFICATE-----
+TEMPEL_ISI_CA_CRT_DARI_STB_DI_SINI
+-----END CERTIFICATE-----
+)EOF";
