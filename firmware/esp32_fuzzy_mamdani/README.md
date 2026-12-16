@@ -13,11 +13,10 @@ Sketsa Arduino IDE (`.ino`) untuk board **ESP32** membaca sensor DHT22, menjalan
 4. `ArduinoJson` v7.x (oleh Benoit Blanchon)
 
 ## Cara Memasang & Mengunggah
-1. Salin `config.h.example` menjadi `config.h` di folder yang sama (`firmware/esp32_fuzzy_mamdani/config.h`).
-2. Isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_HOST`, `MQTT_USER`, `MQTT_PASS`, dan `MQTT_CA_CERT` (salin isi `/etc/mosquitto/certs/ca.crt` dari STB bila `USE_MQTT_TLS` bernilai `1`).
-3. Buka `firmware/esp32_fuzzy_mamdani/esp32_fuzzy_mamdani.ino` di **Arduino IDE**.
-4. Pilih **Tools → Board → esp32 → ESP32 Dev Module** dan pilih port COM ESP32.
-5. Klik **Verify** lalu **Upload**, dan buka **Serial Monitor** (115200 baud).
+1. Buka `firmware/esp32_fuzzy_mamdani/esp32_fuzzy_mamdani.ino` di **Arduino IDE**.
+2. Ubah langsung bagian `KONFIGURASI PENGGUNA` di bagian atas file `.ino` (`WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_HOST`, `MQTT_PORT`, `TOPIC_ROOT`).
+3. Pilih **Tools → Board → esp32 → ESP32 Dev Module** dan pilih port COM ESP32.
+4. Klik **Verify** lalu **Upload**, dan buka **Serial Monitor** (115200 baud).
 
 ## Catatan Pengamanan
 - Jangan mengunggah `config.h` ke Git jika menyimpan kredensial produksi.

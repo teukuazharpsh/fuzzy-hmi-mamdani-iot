@@ -4,7 +4,37 @@
 #include <ArduinoJson.h>
 #include <DHT.h>
 #include <time.h>
-#include "config.h"
+
+// ================= KONFIGURASI PENGGUNA =================
+#define WIFI_SSID "NAMA_WIFI_ANDA"
+#define WIFI_PASSWORD "PASSWORD_WIFI_ANDA"
+
+// 0 = non-TLS (misal broker.hivemq.com:1883), 1 = TLS port 8883
+#define USE_MQTT_TLS 0
+#define MQTT_HOST "broker.hivemq.com"
+#define MQTT_PORT 1883
+#define MQTT_USER ""
+#define MQTT_PASS ""
+
+#define DEVICE_ID "fuzzy01"
+#define TOPIC_ROOT "polindo/lab1/zona1/fuzzy01"
+#define FIRMWARE_VERSION "1.0.0"
+
+// Pin perangkat keras ESP32
+#define DHT_PIN 4
+#define DHT_TYPE DHT22
+#define FAN_PWM_PIN 18
+#define FAN_PWM_CHANNEL 0
+#define FAN_PWM_FREQ 25000
+#define FAN_PWM_RES 8
+
+// Isi sertifikat CA jika USE_MQTT_TLS == 1
+static const char* MQTT_CA_CERT = R"EOF(
+-----BEGIN CERTIFICATE-----
+TEMPEL_ISI_CA_CRT_DI_SINI
+-----END CERTIFICATE-----
+)EOF";
+// ========================================================
 
 // Firmware ESP32 (Arduino IDE) untuk kontrol Fuzzy Mamdani, ON/OFF, dan PID
 DHT dht(DHT_PIN, DHT_TYPE);
@@ -184,7 +214,10 @@ void connectMqtt() {
   String statusTopic = String(TOPIC_ROOT) + "/status";
   String clientId = String(DEVICE_ID) + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
 
-  if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS, statusTopic.c_str(), 1, true, "offline")) {
+  const char* user = strlen(MQTT_USER) > 0 ? MQTT_USER : nullptr;
+  const char* pass = strlen(MQTT_PASS) > 0 ? MQTT_PASS : nullptr;
+
+  if (mqtt.connect(clientId.c_str(), user, pass, statusTopic.c_str(), 1, true, "offline")) {
     mqtt.publish(statusTopic.c_str(), "online", true);
     String cmdWildcard = String(TOPIC_ROOT) + "/cmd/#";
     mqtt.subscribe(cmdWildcard.c_str(), 1);

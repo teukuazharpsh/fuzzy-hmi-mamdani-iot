@@ -116,6 +116,7 @@ function bootstrap() {
     eventsRepo,
     topicRoot: config.TOPIC_ROOT,
   });
+  let shutdownFn = null;
   const app = createApp({
     db,
     config,
@@ -129,6 +130,9 @@ function bootstrap() {
     auditRepo,
     alarmManager,
     testRunManager,
+    onRestart: () => {
+      if (shutdownFn) shutdownFn('GIT_PULL_RESTART');
+    },
   });
 
   const httpServer = http.createServer(app);
@@ -200,6 +204,7 @@ function bootstrap() {
     setTimeout(() => process.exit(1), 5000).unref();
   }
 
+  shutdownFn = shutdown;
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }

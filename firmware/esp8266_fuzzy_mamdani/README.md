@@ -13,8 +13,7 @@ Sketsa Arduino IDE (`.ino`) khusus board **ESP8266** (NodeMCU v2/v3, Wemos D1 Mi
 4. `ArduinoJson` v7.x (oleh Benoit Blanchon)
 
 ## Cara Memasang & Mengunggah
-1. Salin `config.h.example` menjadi `config.h` di folder yang sama (`firmware/esp8266_fuzzy_mamdani/config.h`).
-2. Isi `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_HOST`, `MQTT_USER`, `MQTT_PASS`, dan `MQTT_CA_CERT` (bila `USE_MQTT_TLS` = `1`).
-3. Buka `firmware/esp8266_fuzzy_mamdani/esp8266_fuzzy_mamdani.ino` di **Arduino IDE**.
-4. Pilih **Tools → Board → esp8266 → NodeMCU 1.0 (ESP-12E Module)** (atau **LOLIN(WEMOS) D1 R2 & mini**) dan pilih port COM.
-5. Klik **Verify** lalu **Upload**, dan buka **Serial Monitor** (115200 baud).
+1. Buka `firmware/esp8266_fuzzy_mamdani/esp8266_fuzzy_mamdani.ino` di **Arduino IDE**.
+2. Ubah langsung bagian `KONFIGURASI PENGGUNA` di bagian atas file `.ino` (`WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_HOST`, `MQTT_PORT`, `TOPIC_ROOT`).
+3. Pilih **Tools → Board → esp8266 → NodeMCU 1.0 (ESP-12E Module)** (atau **LOLIN(WEMOS) D1 R2 & mini**) dan pilih port COM.
+4. Klik **Verify** lalu **Upload**, dan buka **Serial Monitor** (115200 baud).

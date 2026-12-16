@@ -550,7 +550,12 @@ export function renderKonfigurasiPage(container, getCurrentUser = () => null) {
       const res = await fetch('/api/system/git-pull', { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
-        outEl.textContent = `Berhasil:\n${data.output}\n(Jika ada perubahan backend, restart layanan STB atau muat ulang peramban.)`;
+        if (data.restarting) {
+          outEl.textContent = `Berhasil:\n${data.output}\n\nServer sedang restart otomatis oleh systemd... Halaman akan dimuat ulang dalam 5 detik.`;
+          setTimeout(() => window.location.reload(), 5000);
+        } else {
+          outEl.textContent = `Berhasil:\n${data.output}`;
+        }
       } else {
         outEl.textContent = `Gagal:\n${data.output || data.error}`;
       }

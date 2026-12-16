@@ -31,6 +31,7 @@ export function createApp({
   auditRepo,
   alarmManager,
   testRunManager,
+  onRestart,
 }) {
   const app = express();
 
@@ -86,7 +87,7 @@ export function createApp({
         topicRoot: config.TOPIC_ROOT,
       })
     );
-    app.use('/api', createAdminRouter({ db, deviceRepo, authMiddleware, auditRepo }));
+    app.use('/api', createAdminRouter({ db, deviceRepo, authMiddleware, auditRepo, onRestart }));
   }
 
   if (telemetryRepo && eventsRepo) {

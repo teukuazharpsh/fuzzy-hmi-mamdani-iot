@@ -21,7 +21,7 @@ const patchUserSchema = z.object({
 /**
  * Rute administrasi pengguna, audit log, dan daftar perangkat.
  */
-export function createAdminRouter({ db, deviceRepo, authMiddleware, auditRepo }) {
+export function createAdminRouter({ db, deviceRepo, authMiddleware, auditRepo, onRestart = null }) {
   const router = express.Router();
   const engineerOnly = [authMiddleware.requireAuth, authMiddleware.requireRole('engineer')];
 
@@ -147,13 +147,20 @@ export function createAdminRouter({ db, deviceRepo, authMiddleware, auditRepo })
         timeout: 30_000,
       });
       const output = [stdout, stderr].filter(Boolean).join('\n').trim() || 'Already up to date.';
+      const hasChanges = !output.includes('Already up to date');
+      const restarting = Boolean(onRestart && hasChanges);
+
       auditRepo.record({
         user: req.user.username,
         aksi: 'git_pull',
-        detail: { ok: true, output: output.slice(0, 300) },
+        detail: { ok: true, hasChanges, restarting, output: output.slice(0, 300) },
         alamat_ip: req.ip || '-',
       });
-      res.json({ ok: true, output });
+      res.json({ ok: true, output, restarting });
+
+      if (restarting) {
+        setTimeout(() => onRestart(), 400);
+      }
     } catch (err) {
       const output = [err.stdout, err.stderr, err.message].filter(Boolean).join('\n').trim();
       auditRepo.record({
