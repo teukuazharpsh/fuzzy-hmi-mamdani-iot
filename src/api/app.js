@@ -43,8 +43,11 @@ export function createApp({
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:'],
           connectSrc: ["'self'", 'ws:', 'wss:'],
+          upgradeInsecureRequests: null,
         },
       },
+      crossOriginOpenerPolicy: false,
+      originAgentCluster: false,
     })
   );
   app.use(express.json({ limit: '256kb' }));
