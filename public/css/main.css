@@ -216,6 +216,7 @@ body {
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -255,6 +256,13 @@ body {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
+}
+
+.grid-2 > *,
+.grid-2-equal > *,
+.grid-3 > *,
+.grid-4 > * {
+  min-width: 0;
 }
 
 .badge {
@@ -656,6 +664,8 @@ body {
   }
 
   .topbar {
+    width: 100%;
+    max-width: 100%;
     padding: 10px 12px;
     gap: 8px;
   }
@@ -672,6 +682,14 @@ body {
 
   .layout {
     flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .sidebar {
@@ -680,6 +698,8 @@ body {
     right: 0;
     bottom: 0;
     width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
     z-index: 50;
     background: var(--bg);
     border-top: 2px solid var(--border);
@@ -720,6 +740,9 @@ body {
   }
 
   .card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     padding: 12px 14px;
     box-shadow: 3px 3px 0 var(--border);
   }
@@ -775,5 +798,16 @@ body {
   .table-hmi td {
     padding: 7px 6px;
     font-size: 0.8rem;
+  }
+
+  .input-inline {
+    width: 44px;
+    padding: 3px 2px;
+    font-size: 0.78rem;
+  }
+
+  .cfg-points-table th,
+  .cfg-points-table td {
+    padding: 6px 3px;
   }
 }

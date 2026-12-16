@@ -42,15 +42,15 @@ export function renderKonfigurasiPage(container, getCurrentUser = () => null) {
       </div>
 
       <div class="grid-2">
-        <div>
-          <table class="table-hmi">
+        <div style="overflow-x:auto;min-width:0;">
+          <table class="table-hmi cfg-points-table">
             <thead>
               <tr><th>Himpunan</th><th>a</th><th>b</th><th>c</th><th>d</th></tr>
             </thead>
             <tbody id="cfg-points-tbody"></tbody>
           </table>
         </div>
-        <div id="cfg-live-svg"></div>
+        <div id="cfg-live-svg" style="min-width:0;"></div>
       </div>
 
       <div class="toolbar" style="margin-top:12px;">

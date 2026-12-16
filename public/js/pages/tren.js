@@ -8,6 +8,7 @@ export function renderTrenPage(container) {
   let activeRange = '1h';
   let customFrom = '';
   let customTo = '';
+  let zoomedRange = null;
   let plot = null;
   let currentEvents = [];
   const visibleSeries = {
@@ -43,7 +44,12 @@ export function renderTrenPage(container) {
       </div>
 
       <div class="toolbar" style="margin-top:10px;">
-        <a id="tr-export-csv" class="btn btn-sm btn-black" href="#" download="telemetry.csv">Ekspor CSV</a>
+        <div class="toolbar-group">
+          <a id="tr-export-csv" class="btn btn-sm btn-black" href="#" download="telemetry.csv">Ekspor CSV</a>
+          <button id="tr-zoom-in" class="btn btn-sm" type="button" title="Perbesar (lebih rapat)">Zoom +</button>
+          <button id="tr-zoom-out" class="btn btn-sm" type="button" title="Perkecil">Zoom −</button>
+          <button id="tr-reset-zoom" class="btn btn-sm hidden" type="button">Reset zoom</button>
+        </div>
         <span id="tr-res-badge" class="badge badge-neutral">Resolusi: -</span>
       </div>
     </section>
@@ -83,7 +89,11 @@ export function renderTrenPage(container) {
   const chartTitle = document.getElementById('tr-chart-title');
   const chartWrap = document.getElementById('tr-chart');
   const resBadge = document.getElementById('tr-res-badge');
+  const zoomInBtn = document.getElementById('tr-zoom-in');
+  const zoomOutBtn = document.getElementById('tr-zoom-out');
+  const resetZoomBtn = document.getElementById('tr-reset-zoom');
   const exportLink = document.getElementById('tr-export-csv');
+  chartWrap.style.touchAction = 'none';
   const statMinMax = document.getElementById('tr-stat-minmax');
   const statSuhuAvg = document.getElementById('tr-stat-suhuavg');
   const statPwmAvg = document.getElementById('tr-stat-pwmavg');
@@ -91,6 +101,9 @@ export function renderTrenPage(container) {
   const statBad = document.getElementById('tr-stat-bad');
 
   function getRangeIso() {
+    if (zoomedRange) {
+      return zoomedRange;
+    }
     const now = new Date();
     if (activeRange === 'custom' && customFrom && customTo) {
       return {
@@ -141,6 +154,7 @@ export function renderTrenPage(container) {
         height: 290,
         padding: [28, 12, 8, 12],
         legend: { show: false },
+        cursor: { drag: { x: true, y: false, setScale: false } },
         scales: { x: { time: true }, y: { auto: true }, pct: { range: [0, 100] } },
         axes: [
           {},
@@ -163,6 +177,20 @@ export function renderTrenPage(container) {
           { label: 'Kelembapan (%)', stroke: '#22A55E', width: 2.5, scale: 'pct', show: visibleSeries.kelembapan },
         ],
         hooks: {
+          setSelect: [
+            (u) => {
+              if (u.select.width < 10) return;
+              const minSec = u.posToVal(u.select.left, 'x');
+              const maxSec = u.posToVal(u.select.left + u.select.width, 'x');
+              u.setSelect({ left: 0, width: 0, top: 0, height: 0 }, false);
+              if (!Number.isFinite(minSec) || !Number.isFinite(maxSec) || maxSec - minSec < 5) return;
+              zoomedRange = {
+                from: new Date(minSec * 1000).toISOString(),
+                to: new Date(maxSec * 1000).toISOString(),
+              };
+              loadTrend();
+            },
+          ],
           draw: [
             (u) => {
               const ctx = u.ctx;
@@ -205,6 +233,7 @@ export function renderTrenPage(container) {
   }
 
   async function loadTrend() {
+    resetZoomBtn.classList.toggle('hidden', !zoomedRange);
     const { from, to } = getRangeIso();
     const tFrom = new Date(from).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
     const tTo = new Date(to).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
@@ -225,7 +254,13 @@ export function renderTrenPage(container) {
         const stats = await statRes.json();
         const ev = await evRes.json();
 
-        resBadge.textContent = `Resolusi: ${tel.resolution === '1m' ? '1 menit (otomatis)' : 'mentah'}`;
+        let avgStepTxt = '';
+        if (tel.points.length >= 2) {
+          const spanSec = (Date.parse(tel.points[tel.points.length - 1].ts) - Date.parse(tel.points[0].ts)) / 1000;
+          const stepSec = Math.max(1, Math.round(spanSec / (tel.points.length - 1)));
+          avgStepTxt = ` (~${stepSec} dtk/sampel)`;
+        }
+        resBadge.textContent = `Resolusi: ${tel.resolution === '1m' ? '1 menit (otomatis)' : 'mentah'}${avgStepTxt}`;
         statMinMax.textContent =
           stats.suhuMin !== null ? `${stats.suhuMin.toFixed(1)} / ${stats.suhuMax.toFixed(1)}` : '-- / --';
         statSuhuAvg.textContent = stats.suhuAvg !== null ? stats.suhuAvg.toFixed(1) : '--';
@@ -245,14 +280,101 @@ export function renderTrenPage(container) {
       container.querySelectorAll('.range-btn').forEach((b) => b.classList.remove('active-btn'));
       btn.classList.add('active-btn');
       activeRange = btn.dataset.range;
+      zoomedRange = null;
       customWrap.classList.toggle('hidden', activeRange !== 'custom');
       if (activeRange !== 'custom') loadTrend();
     });
   });
 
+  resetZoomBtn.addEventListener('click', () => {
+    zoomedRange = null;
+    loadTrend();
+  });
+
+  function applyZoomFactor(factor, centerRatio = 0.5) {
+    const { from, to } = getRangeIso();
+    const fromMs = Date.parse(from);
+    const toMs = Date.parse(to);
+    const span = toMs - fromMs;
+    if (!Number.isFinite(span) || span <= 0) return;
+
+    const nextSpan = Math.max(10_000, Math.min(7 * 86400_000, span * factor));
+    const centerMs = fromMs + span * centerRatio;
+    const nextFrom = Math.round(centerMs - nextSpan * centerRatio);
+    const nextTo = Math.round(nextFrom + nextSpan);
+    zoomedRange = {
+      from: new Date(nextFrom).toISOString(),
+      to: new Date(nextTo).toISOString(),
+    };
+    loadTrend();
+  }
+
+  zoomInBtn.addEventListener('click', () => applyZoomFactor(0.5, 0.5));
+  zoomOutBtn.addEventListener('click', () => applyZoomFactor(2, 0.5));
+
+  let wheelTimer = null;
+  chartWrap.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const rect = chartWrap.getBoundingClientRect();
+      const ratio = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0.5;
+      const factor = e.deltaY < 0 ? 0.6 : 1.6;
+      if (wheelTimer) clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(() => applyZoomFactor(factor, ratio), 120);
+    },
+    { passive: false }
+  );
+
+  let pinchStartDist = null;
+  chartWrap.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    },
+    { passive: false }
+  );
+  chartWrap.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+  chartWrap.addEventListener('touchend', (e) => {
+    if (pinchStartDist !== null && e.changedTouches.length > 0 && e.touches.length < 2) {
+      const endDist =
+        e.touches.length === 1
+          ? Math.hypot(
+              e.touches[0].clientX - e.changedTouches[0].clientX,
+              e.touches[0].clientY - e.changedTouches[0].clientY
+            )
+          : pinchStartDist;
+      if (endDist > pinchStartDist * 1.15) applyZoomFactor(0.5, 0.5);
+      else if (endDist < pinchStartDist * 0.85) applyZoomFactor(2, 0.5);
+      pinchStartDist = null;
+    }
+  });
+
+  chartWrap.addEventListener('dblclick', () => {
+    if (zoomedRange) {
+      zoomedRange = null;
+      loadTrend();
+    }
+  });
+
   applyCustomBtn.addEventListener('click', () => {
     customFrom = fromInput.value;
     customTo = toInput.value;
+    zoomedRange = null;
     if (customFrom && customTo) loadTrend();
   });
 
